@@ -30,6 +30,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap
 button{font:inherit;color:inherit;cursor:pointer}
 .b{min-height:44px;padding:4px 20px;border:0;border-radius:8px;background:var(--ink);color:#fff;font-size:22px}
 .b:hover{background:#54321f}
+#count{padding:10px 0;touch-action:manipulation}
 #reset{min-width:84px;padding:4px 10px;background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}#reset:hover{background:rgba(58,34,20,.08)}#reset:disabled{opacity:.4;cursor:default;background:none}
 .b.red{background:var(--red)}.b.red:hover{background:#c63a31}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -107,7 +108,7 @@ const BOX={l:50,r:802,t:188,b:1300},HW=118,HH=83;           // 바구니 안쪽,
 const HANDS=[['H0',31,40],['H1',28,40],['H2',29,40],['H3',30,40],['H4',30,40],['H5',28,40],['H6',31,40],['H7',30,40],['H8',27,40],['H9',29,40]];
 const KEY='newyear-letters-read';
 let read=new Set();try{read=new Set(JSON.parse(localStorage.getItem(KEY)||'[]').filter(i=>i<LETTERS.length))}catch{}
-let undo=null,undoT=0;                                                 // 초기화 직전의 기록. 잠깐 동안 되돌릴 수 있다
+let peek=null,undo=null,undoT=0;                                                 // 초기화 직전의 기록. 잠깐 동안 되돌릴 수 있다
 const rnd=(a,b)=>a+Math.random()*(b-a);
 
 /* 화면에 맞춰 바구니를 세우거나 눕힌다 */
@@ -266,14 +267,20 @@ async function home(){
   fin.classList.remove('on');rest.forEach(el=>el.inert=false);$($('again').hidden?'mix':'again').focus({preventScroll:true});busy=false;
 }
 /* 읽은 기록을 지우고 봉투를 모두 닫아 새로 섞는다 */
-function save(){try{localStorage.setItem(KEY,JSON.stringify([...read]))}catch{}}
+function save(){if(!peek)try{localStorage.setItem(KEY,JSON.stringify([...read]))}catch{}}
 function noUndo(){clearTimeout(undoT);undo=null;$('reset').textContent='초기화';count()}
 function clear(){read.clear();save();E.forEach(skin);count();mix()}
-$('restart').onclick=()=>{if(busy)return;noUndo();clear();home()};
+$('restart').onclick=()=>{if(busy)return;peek=null;noUndo();clear();home()};
 $('reset').onclick=()=>{
   if(busy||cur)return;
   if(undo){undo.forEach(i=>read.add(i));save();E.forEach(skin);noUndo();wake();return}
-  undo=[...read];clear();$('reset').textContent='되돌리기';undoT=setTimeout(noUndo,6000);
+  undo=peek||[...read];peek=null;clear();$('reset').textContent='되돌리기';undoT=setTimeout(noUndo,6000);
+};
+/* '읽은 편지' 글자를 빠르게 7번 누르면 모두 읽은 상태가 된다. 저장하지 않으므로 새로고침하면 원래 기록(peek)으로 돌아온다 */
+let taps=[];
+$('count').onclick=ev=>{
+  taps=[...taps.filter(t=>ev.timeStamp-t<4000),ev.timeStamp];if(taps.length<7||busy||cur)return;
+  taps=[];noUndo();peek=peek||[...read];E.forEach(o=>{read.add(o.i);skin(o)});count();wake();finale();
 };
 $('home').onclick=home;$('again').onclick=finale;
 addEventListener('keydown',ev=>{if(ev.key==='Escape')home()});
