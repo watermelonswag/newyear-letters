@@ -111,11 +111,11 @@ let read=new Set();try{read=new Set(JSON.parse(localStorage.getItem(KEY)||'[]').
 let peek=null,undo=null,undoT=0;                                                 // 초기화 직전의 기록. 잠깐 동안 되돌릴 수 있다
 const rnd=(a,b)=>a+Math.random()*(b-a);
 
-/* 화면에 맞춰 바구니를 세우거나 눕힌다 */
-let S=1,A=0;
+/* 바구니는 항상 세로로, 화면에 맞는 크기로 */
+let S=1;const A=-2*Math.PI/180;
 function fit(){
-  const w=area.clientWidth-12,h=area.clientHeight-12,up=Math.min(w/905,h/1520),side=Math.min(w/1520,h/905);
-  const flat=side>up;S=flat?side:up;A=(flat?-92:-2)*Math.PI/180;
+  const w=area.clientWidth-12,h=area.clientHeight-12;
+  S=Math.min(w/905,h/1520);
   stage.style.transform=`rotate(${A}rad) scale(${S})`;
 }
 const toStage=(x,y)=>{const b=area.getBoundingClientRect(),dx=(x-b.left-b.width/2)/S,dy=(y-b.top-b.height/2)/S,c=Math.cos(-A),s=Math.sin(-A);return[dx*c-dy*s+432,dx*s+dy*c+745.5]};
